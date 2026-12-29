@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yapuq Gifts - Каталог подарков</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f1014;
+      --card: #181a21;
+      --card-active: #222634;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f5b942;
+      --accent-2: #3b82f6;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 14px 110px;
+    }
+    .header h1 { margin: 0 0 6px; font-size: 22px; }
+    .header p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .card.selected {
+      background: var(--card-active);
+      border-color: var(--accent);
+    }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .num {
+      background: rgba(245, 185, 66, 0.14);
+      color: var(--accent);
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    .model-box {
+      min-height: 78px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      padding: 8px 6px;
+    }
+    .model-code {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+    .model-name { font-size: 12px; font-weight: 600; }
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+    }
+    .stars { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .rub { font-weight: 700; }
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 11px;
+      padding: 9px 10px;
+      font-weight: 600;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+    .card.selected .btn { background: var(--accent); color: #111; }
+    .dock {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(15, 16, 20, 0.95);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dock-info { font-size: 13px; }
+    .dock-info strong { display: block; font-size: 15px; }
+    .checkout-btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-weight: 700;
+      background: var(--accent-2);
+      color: #fff;
+      cursor: pointer;
+    }
+    .checkout-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow: auto;
+      background: #161820;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .modal h2 { margin: 0 0 8px; font-size: 19px; }
+    .manager-link {
+      display: inline-block;
+      margin: 8px 0 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #111;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .nums-box {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 135px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0e1015;
+      color: var(--text);
+      padding: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      resize: vertical;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      justify-content: flex-end;
+    }
+    .sec-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 14px;
+      cursor: pointer;
+    }
+    .pri-btn {
+      border: 0;
+      background: var(--ok);
+      color: #09120c;
+      font-weight: 700;
+      border-radius: 10px;
+      padding: 9px 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Каталог подарков - @yapuq</h1>
+    <p>Выберите номера подарков и нажмите Оформить.</p>
+  </div>
+
+  <div id="grid" class="grid"></div>
+
+  <div class="dock">
+    <div class="dock-info">
+      <strong id="summary">Выбрано: 0 - 0 руб.</strong>
+      <span id="selectedNumsPreview" style="color: var(--muted)">Номера: -</span>
+    </div>
+    <button id="openCheckout" class="checkout-btn" disabled>Оформить</button>
+  </div>
+
+  <div id="modal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Оформление подарков</h2>
+      <p style="margin:0;color:var(--muted);font-size:14px;">
+        Напишите менеджеру в Telegram и отправьте готовый текст с номерами выбранных подарков и ценой:
+      </p>
+      <a class="manager-link" href="https://t.me/yapuq" target="_blank" rel="noopener">
+        Написать @yapuq в Telegram
+      </a>
+      <div class="nums-box" id="modalNums"></div>
+      <textarea id="orderText" readonly></textarea>
+      <div class="modal-actions">
+        <button class="sec-btn" id="closeModal">Закрыть</button>
+        <button class="pri-btn" id="copyText">Скопировать текст</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const RATE_RUB = 2;
+
+    const GIFTS = [
+      { id: 1, name: "Сердце с лентой", model: "Pink Ribbon Heart", stars: 15, market: false },
+      { id: 2, name: "Плюшевый мишка", model: "Teddy Bear", stars: 15, market: false },
+      { id: 3, name: "Подарочная коробка", model: "Gift Box", stars: 25, market: false },
+      { id: 4, name: "Красная роза", model: "Red Rose", stars: 25, market: false },
+      { id: 5, name: "Торт со свечами", model: "Birthday Cake", stars: 50, market: false },
+      { id: 6, name: "Букет цветов", model: "Flower Bouquet", stars: 50, market: false },
+      { id: 7, name: "Ракета", model: "Rocket", stars: 50, market: false },
+      { id: 8, name: "Кубок", model: "Trophy", stars: 100, market: false },
+      { id: 9, name: "Кольцо с бриллиантом", model: "Diamond Ring", stars: 100, market: false },
+      { id: 10, name: "Алмаз", model: "Blue Diamond", stars: 100, market: false },
+      { id: 11, name: "Шампанское", model: "Champagne", stars: 50, market: false },
+      { id: 12, name: "Шапка Санты", model: "Santa Hat", stars: 599, market: true },
+      { id: 13, name: "Какао с маршмеллоу", model: "Holiday Cocoa", stars: 549, market: true },
+      { id: 14, name: "Бенгальский огонь", model: "Sparkler", stars: 461, market: true },
+      { id: 15, name: "Леденец-трость", model: "Candy Cane", stars: 415, market: true },
+      { id: 16, name: "Рождественский носок", model: "Stocking", stars: 400, market: true },
+      { id: 17, name: "Пряничный человечек", model: "Gingerbread", stars: 529, market: true },
+      { id: 18, name: "Колокольчики", model: "Jingle Bells", stars: 691, market: true },
+      { id: 19, name: "Пряничное сердце", model: "Heart Cookie", stars: 507, market: true },
+      { id: 20, name: "Венок", model: "Wreath", stars: 497, market: true },
+      { id: 21, name: "Снежный шар", model: "Snow Globe", stars: 681, market: true },
+      { id: 22, name: "Варежки", model: "Mittens", stars: 621, market: true },
+      { id: 23, name: "Золотой бубенчик", model: "Gold Bell", stars: 1057, market: true },
+      { id: 24, name: "Звездочка-брелок", model: "Star Charm", stars: 829, market: true },
+      { id: 25, name: "Факел", model: "Torch", stars: 322, market: true },
+      { id: 26, name: "Стаканчик кофе", model: "TG Coffee Cup", stars: 391, market: true },
+      { id: 27, name: "Пес в кепке", model: "Cool Dog", stars: 391, market: true },
+      { id: 28, name: "Статуя Свободы", model: "Liberty Mini", stars: 483, market: true },
+      { id: 29, name: "Лапша", model: "Noodles Box", stars: 391, market: true },
+      { id: 30, name: "Маска", model: "Hockey Mask", stars: 737, market: true },
+      { id: 31, name: "Мороженое в креманке", model: "Sundae Cup", stars: 459, market: true },
+      { id: 32, name: "Радужный леденец", model: "Swirl Pop", stars: 322, market: true },
+      { id: 33, name: "Эскимо", model: "Choco Bar", stars: 391, market: true },
+      { id: 34, name: "Фонарь", model: "Lantern", stars: 391, market: true },
+      { id: 35, name: "Фламинго", model: "Flamingo Float", stars: 391, market: true },
+      { id: 36, name: "Рюкзак", model: "TG Backpack", stars: 322, market: true },
+      { id: 37, name: "Змейка 2025", model: "Snake 2025", stars: 322, market: true },
+      { id: 38, name: "Веселый эмодзи", model: "Poop Smile", stars: 413, market: true },
+      { id: 39, name: "Кекс к 8 марта", model: "March 8 Cupcake", stars: 389, market: true },
+      { id: 40, name: "Пакетик", model: "Ziplock Bag", stars: 461, market: true },
+      { id: 41, name: "Носки", model: "Dark Socks", stars: 415, market: true },
+      { id: 42, name: "Клевер", model: "Lucky Clover", stars: 459, market: true },
+      { id: 43, name: "Коробка 2025", model: "Box 2025", stars: 391, market: true },
+      { id: 44, name: "Змейка в шапке", model: "Santa Snake", stars: 414, market: true },
+      { id: 45, name: "Пирожное с вишней", model: "Cherry Cake", stars: 453, market: true },
+      { id: 46, name: "Колпак шута", model: "Jester Hat", stars: 391, market: true },
+      { id: 47, name: "Happy B-day", model: "B-Day Sign", stars: 398, market: true },
+      { id: 48, name: "Световой меч", model: "Saber", stars: 599, market: true },
+      { id: 49, name: "Корзинка с кроликом", model: "Easter Basket", stars: 483, market: true },
+      { id: 50, name: "Медаль", model: "Gold Medal", stars: 322, market: true },
+      { id: 51, name: "Полумесяц и мечеть", model: "Crescent Mosque", stars: 497, market: true },
+      { id: 52, name: "Букет купюр", model: "Cash Bouquet", stars: 451, market: true },
+      { id: 53, name: "Дым", model: "Smoke Puff", stars: 1289, market: true },
+      { id: 54, name: "Коробка с сердцем", model: "Heart Pack", stars: 507, market: true },
+      { id: 55, name: "Розовый торт", model: "Pink Cake", stars: 423, market: true },
+      { id: 56, name: "Ракета 2025", model: "Retro Rocket", stars: 429, market: true },
+      { id: 57, name: "Обезьянка с тарелкой", model: "Monkey Cymbal", stars: 656, market: true },
+      { id: 58, name: "Свиток", model: "Scroll", stars: 415, market: true },
+      { id: 59, name: "Книга", model: "Magic Book", stars: 435, market: true },
+      { id: 60, name: "Цифры 2025", model: "Digits 2025", stars: 391, market: true },
+      { id: 61, name: "Кулон полумесяц", model: "Moon Pendant", stars: 599, market: true },
+      { id: 62, name: "Глинтвейн", model: "Mulled Wine", stars: 412, market: true },
+      { id: 63, name: "Тамагочи", model: "Tamagotchi 2025", stars: 395, market: true },
+      { id: 64, name: "Банка сердец", model: "Heart Jar", stars: 460, market: true },
+      { id: 65, name: "Мухомор", model: "Fly Agaric", stars: 552, market: true },
+      { id: 66, name: "Пионы в вазе", model: "Peony Vase", stars: 529, market: true },
+      { id: 67, name: "Пасхальное яйцо", model: "Easter Egg", stars: 396, market: true },
+      { id: 68, name: "Бокс UFC", model: "UFC Mystery Box", stars: 0, market: true, priceNote: "Посмотреть" },
+      { id: 69, name: "Моти", model: "Mochi Bunny", stars: 773, market: true },
+      { id: 70, name: "Горшок монет", model: "Lucky Pot", stars: 415, market: true },
+      { id: 71, name: "Пакет Love You", model: "Love You Bag", stars: 781, market: true },
+      { id: 72, name: "Блокнот и ручка", model: "Notebook Pen", stars: 415, market: true },
+      { id: 73, name: "Коробка-сюрприз", model: "Jack-in-the-Box", stars: 387, market: true },
+      { id: 74, name: "Спираль", model: "Hypno Disc", stars: 414, market: true },
+      { id: 75, name: "Глаз", model: "Eyeball", stars: 735, market: true },
+      { id: 76, name: "Цветок сакуры", model: "Sakura", stars: 829, market: true },
+      { id: 77, name: "Котел с глазом", model: "Witch Cauldron", stars: 433, market: true },
+      { id: 78, name: "Перо/ручка", model: "Fountain Pen", stars: 691, market: true },
+      { id: 79, name: "Котики в сердце", model: "Cats Heart", stars: 921, market: true },
+      { id: 80, name: "Шляпа ведьмы", model: "Witch Hat", stars: 456, market: true },
+      { id: 81, name: "Серфборд", model: "Surfboard", stars: 553, market: true },
+      { id: 82, name: "Бабочка", model: "Bow Tie", stars: 506, market: true },
+      { id: 83, name: "Свеча", model: "Melted Candle", stars: 598, market: true },
+      { id: 84, name: "Капкейк", model: "Sweet Cupcake", stars: 829, market: true },
+      { id: 85, name: "Клубника в шоколаде", model: "Choco Berries", stars: 838, market: true },
+      { id: 86, name: "Конфеты в сердце", model: "Heart Chocolates", stars: 921, market: true },
+      { id: 87, name: "Цилиндр", model: "Top Hat", stars: 870, market: true },
+      { id: 88, name: "Шар с черепом", model: "Skull Orb", stars: 1105, market: true },
+      { id: 89, name: "Лежанка", model: "Pet Bed", stars: 0, market: true, priceNote: "Посмотреть" },
+      { id: 90, name: "Сердце в паутине", model: "Spider Heart", stars: 1473, market: true },
+      { id: 91, name: "Розовый мишка", model: "Pink Teddy", stars: 2302, market: true },
+      { id: 92, name: "Золотое сердце-замок", model: "Heart Lock", stars: 1681, market: true },
+      { id: 93, name: "Зелье любви", model: "Love Potion", stars: 1289, market: true },
+      { id: 94, name: "Проигрыватель", model: "Turntable", stars: 1059, market: true },
+      { id: 95, name: "Роза под колбой", model: "Glass Rose", stars: 2302, market: true },
+      { id: 96, name: "Коробка с кольцом", model: "Ring Box", stars: 2763, market: true },
+      { id: 97, name: "Туфельки", model: "Pink Heels", stars: 2067, market: true },
+      { id: 98, name: "Фен", model: "Hair Dryer", stars: 1224, market: true },
+      { id: 99, name: "Фиолетовый цветок", model: "Skull Flower", stars: 1013, market: true },
+      { id: 100, name: "Тыква", model: "Jack-o-Lantern", stars: 898, market: true },
+      { id: 101, name: "Свеча-сердце", model: "Glow Candle", stars: 967, market: true },
+      { id: 102, name: "Метла", model: "Witch Broom", stars: 921, market: true },
+      { id: 103, name: "Орел", model: "Crystal Eagle", stars: 2205, market: true },
+      { id: 104, name: "Кукла вуду", model: "Voodoo Doll", stars: 4558, market: true },
+      { id: 105, name: "Золотое кольцо TG", model: "Gold Signet", stars: 2669, market: true },
+      { id: 106, name: "Золотая соска", model: "Gold Pacifier", stars: 1874, market: true },
+      { id: 107, name: "Сигара", model: "Gold Cigar", stars: 3223, market: true },
+      { id: 108, name: "Золотые часы", model: "Gold Watch", stars: 3637, market: true },
+      { id: 109, name: "Шлем с ушками", model: "Neko Helmet", stars: 2855, market: true },
+      { id: 110, name: "Хинкаль", model: "Khinkali", stars: 2394, market: true },
+      { id: 111, name: "Кристальный гроб", model: "Prism Coffin", stars: 5111, market: true },
+      { id: 112, name: "Ретро-авто", model: "Lowrider 213", stars: 5985, market: true },
+      { id: 113, name: "Губы", model: "Gloss Lips", stars: 3775, market: true },
+      { id: 114, name: "Кольцо-обод", model: "Dual Ring", stars: 3177, market: true },
+      { id: 115, name: "Лошадка 2026", model: "Horse 2026", stars: 0, market: true, priceNote: "Посмотреть" },
+      { id: 116, name: "Перстень", model: "Sapphire Ring", stars: 4512, market: true },
+      { id: 117, name: "Лягушка", model: "Kiss Frog", stars: 3591, market: true },
+      { id: 118, name: "Плюшевый в капюшоне", model: "Hoodie Bear", stars: 31678, market: true },
+      { id: 119, name: "Статуэтка", model: "Award Statue", stars: 5985, market: true },
+      { id: 120, name: "Флакон духов", model: "Perfume N5", stars: 5525, market: true },
+      { id: 121, name: "Черный кот", model: "Black Cat", stars: 16115, market: true },
+      { id: 122, name: "Кристалл", model: "Quartz Cluster", stars: 8748, market: true },
+      { id: 123, name: "Кирпич 1APR", model: "Brick 1APR", stars: 5581, market: true },
+      { id: 124, name: "Сумка", model: "Orange Bag", stars: 10221, market: true },
+      { id: 125, name: "Лампа Алладина", model: "Genie Lamp", stars: 2671, market: true },
+      { id: 126, name: "Браслет", model: "Gold Cuff", stars: 8517, market: true },
+      { id: 127, name: "Зеленый медальон", model: "Jade Seal", stars: 4605, market: true },
+      { id: 128, name: "Очки", model: "Aviators", stars: 11741, market: true },
+      { id: 129, name: "Золотая рука", model: "Gold Hand", stars: 10129, market: true },
+      { id: 130, name: "Бицепс-кубок", model: "Flex Trophy", stars: 10787, market: true },
+      { id: 131, name: "Шлем воина", model: "Spartan Helm", stars: 11971, market: true },
+      { id: 132, name: "Кепка TG", model: "TG Cap", stars: 32231, market: true },
+      { id: 133, name: "Слива", model: "Plum", stars: 17911, market: true },
+      { id: 134, name: "Кубок мозаика", model: "Pixel Cup", stars: 69065, market: true },
+      { id: 135, name: "Медальон-сердце", model: "Crystal Locket", stars: 115109, market: true }
+    ];
+
+    const selected = new Set();
+    const gridEl = document.getElementById("grid");
+    const summaryEl = document.getElementById("summary");
+    const previewEl = document.getElementById("selectedNumsPreview");
+    const openCheckoutBtn = document.getElementById("openCheckout");
+    const modalEl = document.getElementById("modal");
+    const modalNumsEl = document.getElementById("modalNums");
+    const orderTextEl = document.getElementById("orderText");
+
+    function giftRub(g) {
+      return g.stars * RATE_RUB;
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = GIFTS.map(g => {
+        const isSel = selected.has(g.id);
+        const priceText = g.priceNote ? g.priceNote : `${giftRub(g).toLocaleString("ru-RU")} руб.`;
+        const starsText = g.priceNote ? "цена уточняется" : `Звезды: ${g.stars.toLocaleString("ru-RU")}${g.market ? "+" : ""}`;
+        return `
+          <div class="card ${isSel ? "selected" : ""}" data-id="${g.id}">
+            <div class="top-row">
+              <span class="num">#${g.id}</span>
+              ${g.market ? '<span class="badge">маркет</span>' : ""}
+            </div>
+            <div class="model-box">
+              <div class="model-code">GIFT #${g.id}</div>
+              <div class="model-name">${g.name}</div>
+              <div style="font-size:10px;color:var(--muted)">Модель: ${g.model}</div>
+            </div>
+            <div class="price-row">
+              <span class="stars">${starsText}</span>
+              <span class="rub">${priceText}</span>
+            </div>
+            <button class="btn" type="button">${isSel ? "Выбрано" : "Выбрать"}</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateDock() {
+      const items = GIFTS.filter(g => selected.has(g.id));
+      const nums = items.map(g => `#${g.id}`);
+      const totalRub = items.reduce((acc, g) => acc + giftRub(g), 0);
+      const hasUnknown = items.some(g => Boolean(g.priceNote));
+
+      summaryEl.textContent = `Выбрано: ${items.length} - ${totalRub.toLocaleString("ru-RU")} руб.${hasUnknown ? " + уточн." : ""}`;
+      previewEl.textContent = nums.length ? `Номера: ${nums.join(", ")}` : "Номера: -";
+      openCheckoutBtn.disabled = items.length === 0;
+    }
+
+    gridEl.addEventListener("click", (e) => {
+      const card = e.target.closest(".card");
+      if (!card) return;
+      const id = Number(card.dataset.id);
+      if (selected.has(id)) selected.delete(id);
+      else selected.add(id);
+      renderGrid();
+      updateDock();
+    });
+
+    openCheckoutBtn.addEventListener("click", () => {
+      const items = GIFTS.filter(g => selected.has(g.id));
+      if (!items.length) return;
+
+      const totalStars = items.reduce((a, g) => a + g.stars, 0);
+      const totalRub = totalStars * RATE_RUB;
+      const numsStr = items.map(g => `#${g.id}`).join(", ");
+      const lines = items.map(g =>
+        g.priceNote
+          ? `#${g.id} - ${g.name} (модель: ${g.model}) - цена уточняется`
+          : `#${g.id} - ${g.name} (модель: ${g.model}) - ${giftRub(g).toLocaleString("ru-RU")} руб.`
+      );
+
+      modalNumsEl.innerHTML = `<strong>Выбранные номера:</strong> ${numsStr}<br><strong>Менеджер:</strong> <a href="https://t.me/yapuq" target="_blank" style="color:#f5b942">@yapuq</a>`;
+      orderTextEl.value =
+        `Здравствуйте, @yapuq! Хочу оформить подарки:\n` +
+        `Номера: ${numsStr}\n` +
+        `${lines.join("\n")}\n` +
+        `Итого: ${totalRub.toLocaleString("ru-RU")} руб.`;
+
+      modalEl.classList.add("open");
+    });
+
+    document.getElementById("closeModal").addEventListener("click", () => modalEl.classList.remove("open"));
+    modalEl.addEventListener("click", (e) => {
+      if (e.target === modalEl) modalEl.classList.remove("open");
+    });
+
+    document.getElementById("copyText").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(orderTextEl.value);
+      } catch {
+        orderTextEl.select();
+        document.execCommand("copy");
+      }
+      const btn = document.getElementById("copyText");
+      btn.textContent = "Скопировано";
+      setTimeout(() => (btn.textContent = "Скопировать текст"), 1500);
+    });
+
+    renderGrid();
+    updateDock();
+
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+  </script>
+</body>
+</html>
